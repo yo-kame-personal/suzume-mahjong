@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>すずめ雀荘</title>
+<meta name="claude:search" content="点数とルールを覚えながら遊べる4人打ちリーチ麻雀ゲーム。3人のCPUと対局し、すずめ先生が捨てる牌・ねらえる役・安全な牌を教える。あがるたびに点数クイズ、符計算や待ちの練習道場、役図鑑、ルールのレッスン、点数早見表つき。青緑の卓と朱色ののれんのレトロな雀荘の見た目。Riichi mahjong trainer, Japanese mahjong scoring practice.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a4148">
+<meta name="description" content="打ちながら、役と点数が身につく4人麻雀。スマホでもPCでも、無料で遊べます。">
+<meta property="og:title" content="すずめ雀荘">
+<meta property="og:description" content="打ちながら、役と点数が身につく4人麻雀">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yo-kame-personal.github.io/suzume-mahjong/">
+<meta property="og:image" content="https://yo-kame-personal.github.io/suzume-mahjong/icons/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="すずめ雀荘">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Shippori+Mincho+B1:wght@800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sprite"></div>
+<main id="app">
+  <section id="home" class="screen">
+    <div id="scene"></div>
+    <div class="menu">
+      <h1 class="sr">すずめ雀荘</h1>
+      <p class="lead">打ちながら、役と点数が身につく4人麻雀</p>
+      <div id="homeplay"></div>
+      <nav id="homenav"></nav>
+      <button id="install" class="btn line" data-a="install" hidden>ホーム画面に追加する</button>
+      <p id="homestat" class="small"></p>
+    </div>
+  </section>
+  <section id="play" class="screen" hidden></section>
+  <section id="page" class="screen" hidden><header id="phead"></header><div id="pbody"></div></section>
+</main>
+<div id="modal" hidden></div>
+<script src="js/engine.js"></script>
+<script src="js/game.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
