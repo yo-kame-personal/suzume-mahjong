@@ -54,5 +54,22 @@ const scene = () => {
   <path d="M144 252Q200 268 258 252L254 262Q200 274 148 262Z" fill="#fffaf0" opacity="0"/>
   <rect x="-400" y="0" width="1200" height="9" fill="#5b2611"/>${[...'すずめ雀荘'].map(panel).join('')}<rect x="-400" y="0" width="1200" height="9" fill="#5b2611"/></svg>`;
 };
-root.ART = { sprite, scene, av, chars: [av(sparrow), av(tanuki), av(crane), av(fox)], sparrow: av(sparrow) };
+// 画面の見方（番号は guide.js の SCREEN と同じ）
+const board = () => {
+  const t = (k, x, y, w) => `<svg x="${x}" y="${y}" width="${w}" height="${w * 4 / 3}" viewBox="0 0 60 80"><rect width="60" height="80" rx="8" fill="#fffaf0"/><use href="#t${k}"/></svg>`;
+  const no = (n, x, y) => `<circle cx="${x}" cy="${y}" r="12" fill="#f2b632" stroke="#1c2126" stroke-width="2"/><text x="${x}" y="${y + 5.5}" font-size="15" font-weight="900" text-anchor="middle" fill="#1c2126">${n}</text>`;
+  const back = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#e9a420"/>`, ten = [...Array(10).keys()];
+  const pond = [27, 9, 8, 33, 19].map((k, i) => t(k, 104 + i * 19, 205, 17)).join('');
+  const face = (c, x, y) => `<svg x="${x}" y="${y}" width="36" height="36" viewBox="0 0 100 100">${c}</svg>`;
+  return `<svg class="board-map" viewBox="0 0 320 452" role="img" aria-label="対局画面の図。番号の説明は下にあります">
+  <rect width="320" height="452" rx="14" fill="#0a4148"/><rect x="12" y="10" width="296" height="274" rx="8" fill="#137079" stroke="#7a3416" stroke-width="5"/>
+  ${ten.map(i => back(100 + i * 12, 18, 10.5, 15) + back(20, 85 + i * 12, 15, 10.5) + back(285, 85 + i * 12, 15, 10.5)).join('')}
+  <rect x="112" y="100" width="96" height="92" rx="8" fill="#062f34"/><text x="160" y="124" font-size="17" font-weight="900" text-anchor="middle" fill="#fffaf0">東1局</text><text x="138" y="150" font-size="12" text-anchor="middle" fill="#a9d3d4">ドラ</text>${t(5, 156, 133, 18)}<text x="160" y="179" font-size="12" text-anchor="middle" fill="#a9d3d4">残り70枚</text>
+  ${face(sparrow, 50, 206)}<text x="68" y="254" font-size="11" font-weight="700" text-anchor="middle" fill="#fffaf0">東 あなた</text><text x="68" y="268" font-size="12" font-weight="900" text-anchor="middle" fill="#fffaf0">25000</text>${face(tanuki, 234, 206)}${face(crane, 234, 42)}${face(fox, 50, 42)}${pond}
+  <rect x="12" y="294" width="296" height="42" rx="8" fill="#fffaf0"/>${face(sparrow, 18, 297)}<text x="62" y="320" font-size="13" font-weight="700" fill="#1c2126">おすすめは 北 です。</text>
+  <rect x="116" y="346" width="88" height="30" rx="8" fill="#f2b632"/><text x="160" y="366" font-size="14" font-weight="900" text-anchor="middle" fill="#1c2126">リーチ</text>
+  ${[1, 2, 3, 13, 14, 15, 24, 24, 31, 30].map((k, i) => t(k, 14 + i * 29.3, 396, 27.5)).join('')}<path d="M284 385H298L291 394Z" fill="#ff6a50"/>
+  ${no(1, 22, 392) + no(2, 206, 222) + no(3, 112, 104) + no(4, 192, 142) + no(5, 104, 252) + no(6, 300, 300) + no(7, 212, 352)}</svg>`;
+};
+root.ART = { sprite, scene, board, av, chars: [av(sparrow), av(tanuki), av(crane), av(fox)], sparrow: av(sparrow) };
 })(this);

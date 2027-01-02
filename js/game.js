@@ -11,6 +11,8 @@ const WIND = ['東', '南', '西', '北'];
 function newGame(opt) { // opt: { len: 1|4|8, aka: bool }
   return { opt, scores: [25000, 25000, 25000, 25000], first: Math.random() * 4 | 0, round: 0, honba: 0, sticks: 0, seed: Math.random() * 2 ** 32 >>> 0, over: false };
 }
+// 練習の1局。牌の並びを決めうちにして、あなたの親番から始める
+const newGuide = seed => ({ ...newGame({ len: 1, aka: false }), first: 0, seed });
 const dealerOf = G => (G.first + G.round) % 4;
 const seatOf = (G, p) => (p - dealerOf(G) + 4) % 4;
 const roundWind = G => G.round >> 2;
@@ -255,6 +257,53 @@ function targets(P, seat, round) {
   return Object.values(best).sort((a, b) => a.d - b.d || b.han - a.han);
 }
 
+/* ---------- 手の組み分け（はじめての人に見せる用） ----------
+   type: run/tri=3枚組, pair=ペア, part=あと1枚で3枚組, one=ひとりぼっち。向聴数が一番小さくなる分け方を選ぶ */
+function groups(c, open = 0) {
+  const need = 4 - open; let all = new Map([['0,0,0', { q: 0, l: [] }]]);
+  for (let s = 0; s < 4; s++) {
+    const lo = s * 9, hi = s < 3 ? lo + 9 : 34, a = c.slice(), best = new Map();
+    (function rec(k, m, t, p, q, l) {
+      while (k < hi && !a[k]) k++;
+      if (k >= hi) { const key = [m, t, p].join(), b = best.get(key); if (!b || q > b.q) best.set(key, { q, l: l.slice() }); return; }
+      const n = k - lo, go = (type, ks, dm, dt, dp, dq) => { for (const x of ks) a[x]--; l.push({ type, ks }); rec(k, m + dm, t + dt, p + dp, q + dq, l); l.pop(); for (const x of ks) a[x]++; };
+      const r1 = s < 3 && n < 8 && a[k + 1], r2 = s < 3 && n < 7 && a[k + 2];
+      if (m < need && a[k] >= 3) go('tri', [k, k, k], 1, 0, 0, 0);
+      if (m < need && r1 && r2) go('run', [k, k + 1, k + 2], 1, 0, 0, .1);
+      if (a[k] >= 2) { if (!p) go('pair', [k, k], 0, 0, 1, 0); go('part', [k, k], 0, 1, 0, 2); }
+      if (r1) go('part', [k, k + 1], 0, 1, 0, n === 0 || n === 7 ? 1 : 3);
+      if (r2) go('part', [k, k + 2], 0, 1, 0, 1.2);
+      go('one', [k], 0, 0, 0, 0);
+    })(lo, 0, 0, 0, 0, []);
+    const nx = new Map();
+    for (const [x, u] of all) for (const [y, v] of best) {
+      const [m, t, p] = x.split(',').map((n, i) => +n + +y.split(',')[i]); if (p > 1 || m > need) continue;
+      const key = [m, t, p].join(), q = u.q + v.q, b = nx.get(key); if (!b || q > b.q) nx.set(key, { q, l: u.l.concat(v.l) });
+    }
+    all = nx;
+  }
+  let out = null;
+  for (const [key, { q, l }] of all) {
+    const [sets, parts, pair] = key.split(',').map(Number), s = 2 * (need - sets) - Math.min(parts, need - sets) - pair, v = -s * 1000 + sets * 100 + pair * 50 + q;
+    if (!out || v > out.v) out = { v, sets, parts, pair, list: l };
+  }
+  return out;
+}
+// おすすめの牌を捨てる理由を、ふつうのことばで
+function whyCut(k, c, open, route) {
+  if (route.id === 'tanyao' && isYao(k)) return 'タンヤオには、1・9・字の牌を使えないからです。';
+  if (route.id === 'honitsu' && k < 27 && route.fn(c.map((n, i) => i === k ? 0 : n)) === route.fn(c)) return '1つの色に集めているので、ほかの色はいらないからです。';
+  const g = groups(c, open).list.filter(x => x.ks.includes(k)), one = g.some(x => x.type === 'one');
+  if (one && k >= 27) return c[k] === 1 ? '1枚だけの字の牌は、そろえにくいからです。' : '同じ牌が余っているからです。';
+  if (one) {
+    const n = k % 9, near = [-2, -1, 1, 2].some(d => n + d >= 0 && n + d <= 8 && c[k + d]);
+    if (!near && c[k] === 1) return '近い数字がなく、ひとりぼっちだからです。';
+    return n === 0 || n === 8 ? 'はしの数字は、つながる相手が少ないからです。' : 'どの組にも入らず、余っているからです。';
+  }
+  if (g.some(x => x.type === 'part' || x.type === 'pair')) return 'ほかの組のほうが、そろいやすいからです。';
+  return '捨てたあとに、ほしい牌が一番多く残るからです。';
+}
+
 /* ---------- 打牌の分析（CPU・コーチ共通） ---------- */
 const STYLE = [
   { call: 1, flush: 1 },                 // 0: あなた（コーチの基準）
@@ -344,6 +393,6 @@ function decideCall(G, { p, tile, opts: o }) {
   return pass(isMenzen(P) ? '鳴くとリーチができなくなります。まだ手が遠いので、スルーがおすすめ。' : 'ここはスルーがおすすめです。');
 }
 
-const M = { WIND, newGame, setup, playHand, advance, ranking, dealerOf, seatOf, roundWind, roundName, remaining, doraInd, uraInd, isMenzen, waitsOf, ownCounts, isFuriten, seenBy, danger, dangerWord, routes, targets, analyze, decide, tileOf, winInput, turnOptions, STYLE };
+const M = { WIND, newGame, newGuide, groups, whyCut, setup, playHand, advance, ranking, dealerOf, seatOf, roundWind, roundName, remaining, doraInd, uraInd, isMenzen, waitsOf, ownCounts, isFuriten, seenBy, danger, dangerWord, routes, targets, analyze, decide, tileOf, winInput, turnOptions, STYLE };
 if (typeof module !== 'undefined' && module.exports) module.exports = M; else root.M = M;
 })(this);

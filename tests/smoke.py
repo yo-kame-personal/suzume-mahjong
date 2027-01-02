@@ -88,6 +88,44 @@ with sync_playwright() as p:
                 if not pg.query_selector("[data-a=lnext]"):
                     break
                 pg.click("[data-a=lnext]")
+        # はじめてガイド・ことば辞典・練習の1局
+        pg.goto(URL + "#guide")
+        for g in ["basic", "tiles", "screen", "faq", "words"]:
+            pg.click(f"[data-a=gp][data-v={g}]")
+            shot("guide-" + g)
+            pg.screenshot(path=str(OUT / f"{name}-guide-{g}-full.png"), full_page=True)
+        pg.fill("#wq", "ふりてん")
+        if "フリテン" not in pg.inner_text("#wl") or pg.locator("#wl .word").count() > 8:
+            errors.append(name + " word search")
+        pg.click("#wl .gl")
+        shot("word")
+        pg.click("[data-a=wordx]")
+        pg.click("[data-a=gp][data-v=basic]")
+        pg.click("[data-a=guide]")
+        seen: list[str] = []
+        for _ in range(600):
+            title = pg.evaluate("document.querySelector('#modal').hidden ? '' : document.querySelector('#modal h2')?.textContent || ''")
+            if title and title not in seen:
+                seen.append(title)
+                shot(f"prac-{len(seen)}")
+            if "おめでとう" in title:
+                pg.screenshot(path=str(OUT / f"{name}-prac-end.png"))
+                break
+            if len(seen) == 2 and not title and pg.query_selector(".hand .rec") and "help" not in seen:
+                shot("prac-turn")
+                pg.click("[data-a=help]")
+                for h in ["basic", "screen", "faq", "words", "tiles", "now"]:
+                    pg.click(f"#modal [data-a=help][data-v={h}]")
+                    shot("help-" + h)
+                pg.click("#modal [data-a=close]")
+                seen.append("help")
+            pg.evaluate(STEP)
+            pg.wait_for_timeout(60)
+        if len(seen) != 7 or "おめでとう" not in seen[-1]:
+            errors.append(f"{name} practice {seen}")
+        pg.click("#modal [data-a=home]")
+        if pg.evaluate("JSON.parse(localStorage.getItem('suzume-mahjong-v1')).save"):
+            errors.append(name + " practice left a save")
         pg.goto(URL + "#home")
         pg.wait_for_timeout(150)
         pg.click("[data-a=new]")
