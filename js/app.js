@@ -315,7 +315,7 @@ function guideEnd(G, r) {
   snd('ok');
 }
 const deltaHtml = (G, d) => `<div class="delta">${[0, 1, 2, 3].map(p => `<div>${ART.chars[p]}${NAMES[p]}<b class="${d[p] > 0 ? 'p' : d[p] < 0 ? 'n' : ''}">${d[p] > 0 ? '+' : ''}${d[p]}</b>${G.scores[p] + d[p]}</div>`).join('')}</div>`;
-const situHtml = w => `<div class="situ"><span>${w.seat === 0 ? '親' : '子'}の${w.tsumo ? 'ツモ' : 'ロン'}</span><span>場風${T(27 + w.round)}</span><span>自風${T(27 + w.seat)}</span>${w.riichi ? `<span>${w.riichi === 2 ? 'ダブルリーチ' : 'リーチ'}${w.ippatsu ? '・一発' : ''}</span>` : ''}${w.dora.length ? `<span>ドラ${w.dora.map(k => T(E.doraOf(k))).join('')}</span>` : ''}${w.riichi && w.ura.length ? `<span>裏ドラ${w.ura.map(k => T(E.doraOf(k))).join('')}</span>` : ''}${w.last ? '<span>最後の1枚</span>' : ''}${w.rinshan ? '<span>嶺上牌</span>' : ''}${w.chankan ? '<span>槍槓</span>' : ''}</div>`;
+const situHtml = w => `<div class="situ"><span>${w.seat === 0 ? '親' : '子'}の${w.tsumo ? 'ツモ' : 'ロン'}</span>${w.melds.some(m => m.type !== 'ankan') ? '<span>鳴きあり</span>' : ''}<span>場風${T(27 + w.round)}</span><span>自風${T(27 + w.seat)}</span>${w.riichi ? `<span>${w.riichi === 2 ? 'ダブルリーチ' : 'リーチ'}${w.ippatsu ? '・一発' : ''}</span>` : ''}${w.dora.length ? `<span>ドラ${w.dora.map(k => T(E.doraOf(k))).join('')}</span>` : ''}${w.riichi && w.ura.length ? `<span>裏ドラ${w.ura.map(k => T(E.doraOf(k))).join('')}</span>` : ''}${w.last ? '<span>最後の1枚</span>' : ''}${w.rinshan ? '<span>嶺上牌</span>' : ''}${w.chankan ? '<span>槍槓</span>' : ''}</div>`;
 // 点数の4択。となりの翻・符・親子を取り違えた時の点をまぜる
 function choicesFor(res) {
   const set = new Set([payText(res.pay)]), add = (h, f, d) => { if (h < 1 || f < 20) return; if (res.tsumo ? h === 1 && f === 20 : f === 20) return; set.add(payText(E.payment(E.basePoints(h, f).base, d, res.tsumo))); };
@@ -325,10 +325,15 @@ function choicesFor(res) {
   return [...set].sort((a, b) => parseInt(a) - parseInt(b));
 }
 const choiceHtml = (l, a) => `<div class="choices">${l.map((x, i) => `<button class="btn" data-a="${a}" data-v="${i}">${x}</button>`).join('')}</div>`;
-function explain(res) {
-  const y = `<div><h3>役 ${res.yakuman ? '' : `合計${res.han}翻`}</h3><div class="list">${res.yaku.map(y => `<div><span>${D.YAKU_INFO[y.id] ? `<button class="gl" data-a="yk" data-v="${y.id}">${y.name}</button>` : y.name}</span><b>${y.han >= 13 ? '役満' : y.han + '翻'}</b></div>`).join('')}</div></div>`;
+// 惜しくもつかなかった役と、その理由
+function nearHtml(w, res) {
+  const l = E.nearMiss(w, res); if (!l.length) return '';
+  return `<div class="near"><h3>惜しい！ つかなかった役</h3>${l.map(x => `<div><p>${D.YAKU_INFO[x.id] ? `<button class="gl" data-a="yk" data-v="${x.id}">${x.name}</button>` : `<b>${x.name}</b>`}${x.ks.length ? `<span>${x.ks.map(k => T(k)).join('')}</span>` : ''}</p><p>${x.why}</p></div>`).join('')}</div>`;
+}
+function explain(res, w) {
+  const y = `<div><h3>役 ${res.yakuman ? '' : `合計${res.han}翻`}</h3><div class="list">${res.yaku.map(y => `<div><span>${D.YAKU_INFO[y.id] ? `<button class="gl" data-a="yk" data-v="${y.id}">${y.name}</button>` : y.name}${E.YAKU[y.id] && y.han < E.YAKU[y.id][1] ? `<small class="down">鳴いたので${E.YAKU[y.id][1]}翻→${y.han}翻</small>` : ''}</span><b>${y.han >= 13 ? '役満' : y.han + '翻'}</b></div>`).join('')}</div></div>`;
   const f = res.fuItems.length && !res.yakuman ? `<div><h3>符 ${res.fu}符${res.han >= 5 ? '（5翻以上は数えなくてOK）' : ''}</h3><div class="list">${res.fuItems.map(i => `<div><span>${i.n ? T(i.k).repeat(i.n) + ' ' : ''}${i.label}</span><b>${i.fu}符</b></div>`).join('')}${(s => s !== res.fu ? `<div class="sum"><span>合計${s}符を10の位へ切り上げ</span><b>${res.fu}符</b></div>` : '')(res.fuItems.reduce((s, i) => s + i.fu, 0))}</div></div>` : '';
-  return y + f + `<div class="calc">${calcText(res)}</div>`;
+  return y + (w ? nearHtml(w, res) : '') + f + `<div class="calc">${calcText(res)}</div>`;
 }
 function calcText({ han, fu, base, limit, pay, dealer, tsumo, yakuman }) {
   const who = dealer ? '親' : '子'; let a;
@@ -351,7 +356,7 @@ function showWin(i, quiz, pick = -1) {
   }
   ui.wi = i;
   const v = pick >= 0 ? (ui.ch.l[pick] === payText(res.pay) ? '<p class="verdict">正解！</p>' : `<p class="verdict ng">おしい。あなたの答え ${ui.ch.l[pick]}</p>`) : '';
-  modal(v + head + `<div class="big"><small>${res.limit || res.han + '翻' + res.fu + '符'}</small>${payText(res.pay)}</div>` + explain(res) + (w.honba || w.sticks ? `<p class="small">このほかに、${w.honba ? `本場の${w.honba * 300}点` : ''}${w.honba && w.sticks ? 'と' : ''}${w.sticks ? `供託のリーチ棒${w.sticks}点` : ''}が加わります。</p>` : '') + deltaHtml(cur.G, w.delta) + '<button class="btn red wide" data-a="next">次へ</button>');
+  modal(v + head + `<div class="big"><small>${res.limit || res.han + '翻' + res.fu + '符'}</small>${payText(res.pay)}</div>` + explain(res, w.input) + (w.honba || w.sticks ? `<p class="small">このほかに、${w.honba ? `本場の${w.honba * 300}点` : ''}${w.honba && w.sticks ? 'と' : ''}${w.sticks ? `供託のリーチ棒${w.sticks}点` : ''}が加わります。</p>` : '') + deltaHtml(cur.G, w.delta) + '<button class="btn red wide" data-a="next">次へ</button>');
 }
 function next() {
   const r = cur.r; if (!r) return;
@@ -503,7 +508,7 @@ function dojoShow(pick) {
   } else {
     ok = done && pick === q.a;
     h += `<h2>${DOJO[m][0]}</h2><div class="tiles fit" ${fitW(q.w)}>${handHtml(q.w)}</div>${situHtml(q.w)}${m === 'ten' && !done ? Q.hint ? `<p><b>${q.res.han}翻${q.res.fu}符</b>（${q.res.yaku.map(y => y.name).join('・')}）</p>` : '<button class="btn line" data-a="dhint">翻と符を見る</button>' : ''}${m === 'fu' ? '<p class="small">赤い枠があがり牌です。</p>' : ''}<div class="choices">${q.l.map((x, i) => `<button class="btn ${done ? i === q.a ? 'ok' : i === pick ? 'ng' : '' : ''}" data-a="dans" data-v="${i}">${x}</button>`).join('')}</div>`;
-    if (done) ex = explain(q.res);
+    if (done) ex = explain(q.res, m === 'fu' ? null : q.w);
   }
   if (done) { snd(ok ? 'ok' : 'ng'); Q.log.push(ok); h = h.replace('class="now"', `class="${ok ? 'ok' : 'ng'}"`) + `<p class="verdict ${ok ? '' : 'ng'}">${ok ? '正解！' : 'ざんねん。'}</p><button class="btn red wide" data-a="dnext">${Q.n === 9 ? '結果を見る' : '次の問題'}</button>${ex}`; }
   Q.done = done; pageTo(DOJO[m][0] + ` ${Q.n + 1}/10`, `<div class="paper">${h}</div>`, 'dojo');

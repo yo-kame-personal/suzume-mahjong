@@ -164,3 +164,5 @@ nav a .t{grid-row:span 2;--w:28px}nav a:nth-child(odd):first-child:nth-last-chil
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;table-layout:fixed}th,td{padding:0;text-align:center;border:1px solid var(--line)}th{font-weight:900;padding:8px 2px;background:#eadfc6;font-size:15px}td button{width:100%;min-height:46px;font-weight:700;line-height:1.2;padding:2px;font-size:14px}td.key button{background:#ffe3a3;font-weight:900}td button[aria-pressed=true]{background:var(--mat);color:#fff}td.no{color:#a39a86}
 @media(min-width:760px){.two{grid-template-columns:1fr 1fr}.pick .t{--w:42px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.near{display:grid;gap:8px;background:#fdeec6;border-radius:12px;padding:12px}.near>div{display:grid;gap:3px;border-top:1px solid #e3cd92;padding-top:8px}.near p{margin:0}.near p:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-weight:900}.near .gl{font-weight:900}.near .t{--w:20px;margin:0 1px 3px 0}
+.down{display:inline-block;margin-left:8px;font-size:13px;font-weight:700;color:#a72a18}

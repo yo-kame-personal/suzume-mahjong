@@ -1,6 +1,6 @@
 // 圏外でも遊べるようにする。つながる時は常に最新を取り、つながらない・遅い時だけ保存ずみを使う
-const APP = 'suzume-app-v2', FONT = 'suzume-font-v1';
-const FILES = ['./', 'style.css', 'js/engine.js', 'js/game.js', 'js/data.js', 'js/guide.js', 'js/art.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const APP = 'suzume-app-v3', FONT = 'suzume-font-v1';
+const FILES = ['./', 'style.css', 'js/engine.js', 'js/near.js', 'js/game.js', 'js/data.js', 'js/guide.js', 'js/art.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 const isFont = u => u.startsWith('https://fonts.googleapis.com/') || u.startsWith('https://fonts.gstatic.com/');
 
 self.addEventListener('install', e => e.waitUntil(
